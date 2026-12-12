@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Claude Opus 5.5 and Sonnet 5.5 each expose a single selectable model (`claude-opus-5-5` / `claude-sonnet-5-5`) with only `low`, `medium`, and `high` thinking levels. Existing `-low`, `-medium`, and `-high` IDs remain accepted for pinned configurations.
+
 ## [0.3.5] - 2026-11-26
 
 ### Fixed

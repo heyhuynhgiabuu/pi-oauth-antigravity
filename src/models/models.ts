@@ -104,6 +104,23 @@ export const ANTIGRAVITY_ROUTING: Record<string, AntigravityRouting> = {
     },
     defaultRequestId: "claude-opus-4-6-thinking",
   },
+  "claude-opus-5-5": {
+    routing: {
+      low: "claude-opus-5-5-low",
+      medium: "claude-opus-5-5-medium",
+      high: "claude-opus-5-5-high",
+    },
+    defaultRequestId: "claude-opus-5-5-low",
+  },
+  "claude-sonnet-5-5": {
+    routing: {
+      low: "claude-sonnet-5-5-low",
+      medium: "claude-sonnet-5-5-medium",
+      high: "claude-sonnet-5-5-high",
+    },
+    defaultRequestId: "claude-sonnet-5-5-low",
+  },
+  // Keep pinned tier IDs working for existing configurations.
   "claude-opus-5-5-low": {
     routing: { low: "claude-opus-5-5-low" },
     defaultRequestId: "claude-opus-5-5-low",
@@ -298,68 +315,30 @@ const thinkingLevelMaps = {
     xhigh: null,
     max: null,
   },
-  thinking: {
-    off: null,
-    minimal: null,
-    low: null,
-    medium: null,
-    high: "high",
-    xhigh: null,
-    max: null,
-  },
-  low: {
-    off: null,
-    minimal: null,
-    low: "low",
-    medium: null,
-    high: null,
-    xhigh: null,
-    max: null,
-  },
-  medium: {
-    off: null,
-    minimal: null,
-    low: null,
-    medium: "medium",
-    high: null,
-    xhigh: null,
-    max: null,
-  },
 } satisfies Record<string, ThinkingLevelMap>;
 
 type Claude55Family = "opus" | "sonnet";
-type Claude55Tier = "low" | "medium" | "high";
-
-const claude55ThinkingLevelMaps: Record<Claude55Tier, ThinkingLevelMap> = {
-  low: thinkingLevelMaps.low,
-  medium: thinkingLevelMaps.medium,
-  high: thinkingLevelMaps.thinking,
-};
-
 /**
  * Claude Opus 5.5 and Sonnet 5.5 are officially served by Antigravity (confirmed in the
- * 2026-11 models doc and observed in live discovery since 2026-10-03). The per-tier cost,
+ * 2026-11 models doc and observed in live discovery since 2026-10-03). The cost,
  * context window, and output caps below remain same-family estimates — Google does not
  * publish 5.5-specific numbers — but the models themselves are first-class.
  */
-function claude55Models(family: Claude55Family): ProviderModelConfig[] {
+function claude55Model(family: Claude55Family): ProviderModelConfig {
   const familyName = family === "opus" ? "Opus" : "Sonnet";
   const cost = family === "opus" ? claudeOpusCost : claudeSonnetCost;
   const contextWindow = family === "opus" ? 250000 : 200000;
 
-  return (["low", "medium", "high"] as const).map((tier) => {
-    const tierName = `${tier[0]!.toUpperCase()}${tier.slice(1)}`;
-    return {
-      id: `claude-${family}-5-5-${tier}`,
-      name: `Claude ${familyName} 5.5 (${tierName}) (Antigravity)`,
-      reasoning: true,
-      thinkingLevelMap: claude55ThinkingLevelMaps[tier],
-      input: ["text", "image"],
-      cost,
-      contextWindow,
-      maxTokens: 64000,
-    };
-  });
+  return {
+    id: `claude-${family}-5-5`,
+    name: `Claude ${familyName} 5.5 (Antigravity)`,
+    reasoning: true,
+    thinkingLevelMap: thinkingLevelMaps.lowMediumHigh,
+    input: ["text", "image"],
+    cost,
+    contextWindow,
+    maxTokens: 64000,
+  };
 }
 
 /** Selectable provider models; effort variants share public IDs where routing supports them. */
@@ -465,8 +444,8 @@ export const ANTIGRAVITY_MODELS: ProviderModelConfig[] = [
     contextWindow: 1048576,
     maxTokens: 65536,
   },
-  ...claude55Models("opus"),
-  ...claude55Models("sonnet"),
+  claude55Model("opus"),
+  claude55Model("sonnet"),
   {
     id: "gemini-3.1-pro",
     name: "Gemini 3.1 Pro (Antigravity)",

@@ -32,12 +32,12 @@ Google Antigravity OAuth provider extension for [Pi](https://pi.dev). Connects P
 | `antigravity/gemini-3.7-flash-thinking` | `gemini-3.7-flash-thinking` | 65,536 | 1,048,576 |
 | `antigravity/gemini-3.6-flash` | `gemini-3.6-flash-{low,medium,high}` | 65,536 | 1,048,576 |
 | `antigravity/gemini-3.1-pro` | `gemini-3.1-pro` | 65,536 | 1,048,576 |
-| `antigravity/claude-opus-5-5-low` | `claude-opus-5-5-low` | 64,000* | 250,000* |
-| `antigravity/claude-opus-5-5-medium` | `claude-opus-5-5-medium` | 64,000* | 250,000* |
-| `antigravity/claude-opus-5-5-high` | `claude-opus-5-5-high` | 64,000* | 250,000* |
-| `antigravity/claude-sonnet-5-5-low` | `claude-sonnet-5-5-low` | 64,000* | 200,000* |
-| `antigravity/claude-sonnet-5-5-medium` | `claude-sonnet-5-5-medium` | 64,000* | 200,000* |
-| `antigravity/claude-sonnet-5-5-high` | `claude-sonnet-5-5-high` | 64,000* | 200,000* |
+| `antigravity/claude-opus-5-5` | `claude-opus-5-5-{low,medium,high}` | 64,000* | 250,000* |
+| `antigravity/claude-sonnet-5-5` | `claude-sonnet-5-5-{low,medium,high}` | 64,000* | 200,000* |
+
+Claude Opus 5.5 and Sonnet 5.5 expose only `low`, `medium`, and `high` thinking levels.
+The default is `low`. Existing Claude IDs ending in `-low`, `-medium`, or `-high`
+remain supported as pinned runtime IDs.
 
 Neon (2026-11-18, Antigravity's default model) and Hydrogen (2026-11-12) have an `-xhigh`
 effort tier; Carbon (2026-11-10) and Argon (2026-10-13) top out at High. The Gemini 4
