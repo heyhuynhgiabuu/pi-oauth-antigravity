@@ -282,17 +282,13 @@ test("transcript adapter replays normalized system deltas", () => {
 
 /* ------------------------------- models.ts ------------------------------- */
 
-test("model catalog registers all Claude 5.5 tiers with per-model thinking maps", () => {
+test("model catalog registers Claude 5.5 families with Gemini-style thinking maps", () => {
 	assert.equal(PROVIDER_ID, "antigravity");
-	assert.equal(ANTIGRAVITY_MODELS.length, 14);
+	assert.equal(ANTIGRAVITY_MODELS.length, 10);
 	const ids = ANTIGRAVITY_MODELS.map((m) => m.id).sort();
 	assert.deepEqual(ids, [
-		"claude-opus-5-5-high",
-		"claude-opus-5-5-low",
-		"claude-opus-5-5-medium",
-		"claude-sonnet-5-5-high",
-		"claude-sonnet-5-5-low",
-		"claude-sonnet-5-5-medium",
+		"claude-opus-5-5",
+		"claude-sonnet-5-5",
 		"gemini-3.1-pro",
 		"gemini-3.6-flash",
 		"gemini-3.7-flash",
@@ -305,28 +301,21 @@ test("model catalog registers all Claude 5.5 tiers with per-model thinking maps"
 	for (const model of ANTIGRAVITY_MODELS) {
 		assert.ok((model as { thinkingLevelMap?: Record<string, unknown> }).thinkingLevelMap);
 	}
-	const opusMedium = ANTIGRAVITY_MODELS.find((model) => model.id === "claude-opus-5-5-medium");
-	assert.ok(opusMedium);
-	assert.equal(opusMedium.reasoning, true);
-	const thinkingLevels = opusMedium.thinkingLevelMap as unknown as Record<string, string | null>;
-	assert.equal(thinkingLevels.medium, "medium");
-	assert.equal(thinkingLevels.low, null);
-	assert.equal(thinkingLevels.high, null);
-
-	for (const [family, tier] of [
-		["opus", "low"],
-		["opus", "medium"],
-		["opus", "high"],
-		["sonnet", "low"],
-		["sonnet", "medium"],
-		["sonnet", "high"],
-	] as const) {
-		const model = ANTIGRAVITY_MODELS.find((item) => item.id === `claude-${family}-5-5-${tier}`);
-		assert.ok(model, `missing claude-${family}-5-5-${tier}`);
-		assert.equal(model.reasoning, true);
+	for (const family of ["opus", "sonnet"] as const) {
+		const model = ANTIGRAVITY_MODELS.find((item) => item.id === `claude-${family}-5-5`);
+		assert.ok(model, `missing claude-${family}-5-5`);
+		assert.equal((model as { reasoning?: boolean }).reasoning, true);
 		assert.deepEqual(model.input, ["text", "image"]);
-		const levels = model.thinkingLevelMap as unknown as Record<string, string | null>;
-		assert.equal(levels[tier], tier);
+		const levels = (model as { thinkingLevelMap?: Record<string, string | null> }).thinkingLevelMap;
+		assert.deepEqual(levels, {
+			off: null,
+			minimal: null,
+			low: "low",
+			medium: "medium",
+			high: "high",
+			xhigh: null,
+			max: null,
+		});
 	}
 });
 
@@ -369,6 +358,35 @@ test("effort routing maps public ids to backend runtime ids", () => {
 		assert.equal(getAntigravityRequestModelId(id, tier), id);
 	}
 	assert.equal(getAntigravityRequestModelId("unknown-model", "high"), "unknown-model");
+});
+
+test("Claude 5.5 public models route thinking levels to runtime tiers", () => {
+	for (const family of ["opus", "sonnet"] as const) {
+		const id = `claude-${family}-5-5`;
+		assert.deepEqual(Object.keys(ANTIGRAVITY_ROUTING[id]!.routing ?? {}).sort(), ["high", "low", "medium"]);
+		assert.equal(ANTIGRAVITY_ROUTING[id]!.off, undefined);
+		for (const [effort, tier] of [
+			[undefined, "low"],
+			["low", "low"],
+			["medium", "medium"],
+			["high", "high"],
+		] as const) {
+			const runtimeModel = getAntigravityRequestModelId(id, effort);
+			assert.equal(runtimeModel, `${id}-${tier}`);
+			const request = buildRequest(
+				fakeModel(id),
+				normalizeContext({
+					systemPrompt: "You are pi.",
+					messages: [{ role: "user", content: [{ type: "text", text: "hello" }] }],
+				} as never),
+				"project-1",
+				{ reasoning: effort } as never,
+				runtimeModel,
+			);
+			assert.equal(request.model, `${id}-${tier}`);
+			assert.equal(request.request.generationConfig?.thinkingConfig, undefined);
+		}
+	}
 });
 
 test("Claude 5.5 tier requests keep their exact runtime model ids", () => {
